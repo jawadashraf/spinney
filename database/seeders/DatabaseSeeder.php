@@ -17,6 +17,7 @@ final class DatabaseSeeder extends Seeder
         $this->call([
             LocalSeeder::class,
             ThirdPartyCarePlanCustomFieldSeeder::class,
+            ReferralOrganisationSeeder::class,
         ]);
     }
 }

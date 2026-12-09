@@ -33,9 +33,11 @@
         "filament-log-viewer-development",
         "filament-development",
         "flowforge-development",
+        "activitylog-development",
         "medialibrary-development",
         "filament-security-audit",
         "planning-filament",
+        "reviewing-filament-plans",
         "deploying-laravel-cloud"
     ]
 }
