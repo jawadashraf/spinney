@@ -51,7 +51,7 @@ function noteFor(People $serviceUser, bool $restricted, string $body): Note
     return $note;
 }
 
-function staffMember(Team $team, string $role): User
+function signInAsStaff(Team $team, string $role): User
 {
     $user = User::factory()->create(['current_team_id' => $team->id]);
     $user->teams()->syncWithoutDetaching([$team->id => ['role' => 'member']]);
@@ -67,7 +67,7 @@ describe('who can read restricted notes', function () {
         $standard = noteFor($this->serviceUser, false, '<p>Doing well.</p>');
         $restricted = noteFor($this->serviceUser, true, '<p>Disclosure details.</p>');
 
-        $counsellor = staffMember($this->team, 'counselor');
+        $counsellor = signInAsStaff($this->team, 'counselor');
 
         expect(Note::query()->pluck('id')->all())->toBe([$standard->id])
             ->and($counsellor->can('view', $restricted->withoutRelations()))->toBeFalse();
@@ -80,7 +80,7 @@ describe('who can read restricted notes', function () {
     it('shows restricted notes to managers and admins', function (string $role) {
         $restricted = noteFor($this->serviceUser, true, '<p>Disclosure details.</p>');
 
-        $user = staffMember($this->team, $role);
+        $user = signInAsStaff($this->team, $role);
 
         expect(Note::query()->whereKey($restricted->id)->exists())->toBeTrue();
 
@@ -98,7 +98,7 @@ describe('who can read restricted notes', function () {
     });
 
     it('keeps a note standard when staff who cannot read restricted notes try to restrict it', function () {
-        staffMember($this->team, 'counselor');
+        signInAsStaff($this->team, 'counselor');
 
         $note = Note::factory()->create(['team_id' => $this->team->id, 'visibility' => NoteVisibility::Restricted]);
 
@@ -108,7 +108,7 @@ describe('who can read restricted notes', function () {
 
 describe('writing and reading', function () {
     it('lets a manager write a restricted note on a service user', function () {
-        staffMember($this->team, 'manager');
+        signInAsStaff($this->team, 'manager');
 
         livewire(NotesRelationManager::class, ['ownerRecord' => $this->serviceUser, 'pageClass' => EditServiceUser::class])
             ->callAction(TestAction::make('create')->table(), [
@@ -123,7 +123,7 @@ describe('writing and reading', function () {
     });
 
     it('does not offer the restricted option to other staff', function () {
-        staffMember($this->team, 'counselor');
+        signInAsStaff($this->team, 'counselor');
 
         livewire(NotesRelationManager::class, ['ownerRecord' => $this->serviceUser, 'pageClass' => EditServiceUser::class])
             ->mountAction(TestAction::make('create')->table())
@@ -133,7 +133,7 @@ describe('writing and reading', function () {
 
     it('lists a restricted note by title only, without its content', function () {
         noteFor($this->serviceUser, true, '<p>Disclosure details.</p>');
-        staffMember($this->team, 'manager');
+        signInAsStaff($this->team, 'manager');
 
         livewire(NotesRelationManager::class, ['ownerRecord' => $this->serviceUser, 'pageClass' => EditServiceUser::class])
             ->assertSee('Safeguarding concern')
@@ -142,7 +142,7 @@ describe('writing and reading', function () {
 
     it('records each opening of a restricted note in the audit log', function (string $action) {
         $restricted = noteFor($this->serviceUser, true, '<p>Disclosure details.</p>');
-        $manager = staffMember($this->team, 'manager');
+        $manager = signInAsStaff($this->team, 'manager');
 
         livewire(NotesRelationManager::class, ['ownerRecord' => $this->serviceUser, 'pageClass' => EditServiceUser::class])
             ->mountAction(TestAction::make($action)->table($restricted));
@@ -159,7 +159,7 @@ describe('writing and reading', function () {
 
     it('does not log opening a standard note', function () {
         $standard = noteFor($this->serviceUser, false, '<p>Doing well.</p>');
-        staffMember($this->team, 'manager');
+        signInAsStaff($this->team, 'manager');
 
         livewire(NotesRelationManager::class, ['ownerRecord' => $this->serviceUser, 'pageClass' => EditServiceUser::class])
             ->mountAction(TestAction::make(ViewNoteAction::getDefaultName())->table($standard));
@@ -171,7 +171,7 @@ describe('writing and reading', function () {
 it('never puts restricted notes into AI summaries, even for a manager', function () {
     noteFor($this->serviceUser, false, '<p>Doing well.</p>');
     noteFor($this->serviceUser, true, '<p>Disclosure details.</p>');
-    staffMember($this->team, 'manager');
+    signInAsStaff($this->team, 'manager');
 
     $context = app(RecordContextBuilder::class)->buildContext(People::query()->findOrFail($this->serviceUser->id));
 
