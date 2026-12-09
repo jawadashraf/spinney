@@ -69,6 +69,8 @@ return [
         'team_id' => env('YEASTAR_TEAM_ID'),
         'misdial_seconds' => (int) env('YEASTAR_MISDIAL_SECONDS', 10),
         'unmatched_retention_days' => (int) env('YEASTAR_UNMATCHED_RETENTION_DAYS', 90),
+        // Ring group number reception transfers to for "any free liaison".
+        'liaison_ring_group' => env('YEASTAR_LIAISON_RING_GROUP'),
     ],
 
     'stripe' => [

@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Yeastar;
 
-use App\Filament\Resources\Calls\CallResource;
 use App\Http\Resources\Yeastar\UserResource;
-use App\Models\User;
+use App\Support\PhoneSystemUsers;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 final readonly class UserController
 {
     /**
-     * Users who take liaison calls, so the PBX can map its extensions to them.
+     * Staff whose extensions the PBX may map: call staff and reception.
      */
     public function index(): AnonymousResourceCollection
     {
-        $users = CallResource::scopeAssignableUsers(User::query())
+        $users = PhoneSystemUsers::mappable()
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();

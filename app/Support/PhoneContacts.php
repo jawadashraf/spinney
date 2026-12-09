@@ -124,17 +124,27 @@ final class PhoneContacts
     }
 
     /**
+     * Load each person's calls due by the end of the UK day, earliest first. A service user's call due today decides
+     * where their screen pop opens.
+     *
+     * @param  People|EloquentCollection<int, People>  $people
+     */
+    public static function loadDueCalls(People|EloquentCollection $people): void
+    {
+        $people->load(['calls' => function (Relation $calls): void {
+            /** @var HasMany<Call, People> $calls */
+            $calls->dueByEndOfUkDay()->orderBy('calls.due_at');
+        }]);
+    }
+
+    /**
      * @param  EloquentCollection<int, People>  $people
      * @param  EloquentCollection<int, Company>  $companies
      * @return Collection<int, People|Company>
      */
     private static function merge(EloquentCollection $people, EloquentCollection $companies): Collection
     {
-        // Service users' calls due today decide where their screen pop opens.
-        $people->load(['calls' => function (Relation $calls): void {
-            /** @var HasMany<Call, People> $calls */
-            $calls->dueByEndOfUkDay()->orderBy('calls.due_at');
-        }]);
+        self::loadDueCalls($people);
 
         return collect([...$people->all(), ...$companies->all()]);
     }

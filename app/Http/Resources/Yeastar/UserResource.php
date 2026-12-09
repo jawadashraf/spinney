@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A liaison the PBX can associate with an extension (UserAssociation scenario).
+ * A member of staff the PBX can associate with an extension (UserAssociation scenario).
  *
  * @mixin User
  */

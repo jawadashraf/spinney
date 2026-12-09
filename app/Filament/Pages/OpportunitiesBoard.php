@@ -10,6 +10,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldOption;
 use App\Models\Opportunity;
 use App\Models\Team;
+use App\Models\User;
 use App\Support\CustomFields;
 use BackedEnum;
 use Exception;
@@ -248,6 +249,8 @@ final class OpportunitiesBoard extends BoardPage
 
     public static function canAccess(): bool
     {
-        return true;
+        $user = auth()->user();
+
+        return ! ($user instanceof User && $user->isReceptionOnly());
     }
 }

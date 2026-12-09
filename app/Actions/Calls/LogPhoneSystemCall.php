@@ -6,7 +6,6 @@ namespace App\Actions\Calls;
 
 use App\Enums\CallOutcome;
 use App\Enums\PbxCallResult;
-use App\Filament\Resources\Calls\CallResource;
 use App\Models\Call;
 use App\Models\Company;
 use App\Models\PbxCallLog;
@@ -15,6 +14,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Support\PhoneContacts;
 use App\Support\PhoneNumber;
+use App\Support\PhoneSystemUsers;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -46,7 +46,9 @@ final readonly class LogPhoneSystemCall
             return $existing;
         }
 
-        $liaison = $this->findLiaison($crmUserId);
+        $phoneUser = $this->findPhoneUser($crmUserId);
+        // Reception's calls are logged against them but never count as liaison work.
+        $liaison = $phoneUser !== null && PhoneSystemUsers::takesLiaisonCalls($phoneUser) ? $phoneUser : null;
         $contactNumber = PhoneNumber::normalize($data['contact_number'] ?? null);
         $contact = $this->findContact($team, $data['contact_id'] ?? null, $contactNumber);
 
@@ -54,7 +56,7 @@ final readonly class LogPhoneSystemCall
             'team_id' => $team->id,
             'linked_id' => $data['linked_id'],
             'crm_user_id' => $crmUserId,
-            'user_id' => $liaison?->id,
+            'user_id' => $phoneUser?->id,
             'people_id' => $contact instanceof People ? $contact->id : null,
             'company_id' => $contact instanceof Company ? $contact->id : null,
             'direction' => $data['direction'],
@@ -138,13 +140,13 @@ final readonly class LogPhoneSystemCall
             ->first();
     }
 
-    private function findLiaison(string $crmUserId): ?User
+    private function findPhoneUser(string $crmUserId): ?User
     {
         if (! ctype_digit($crmUserId)) {
             return null;
         }
 
-        return CallResource::scopeCallStaff(User::query())->whereKey((int) $crmUserId)->first();
+        return PhoneSystemUsers::query()->whereKey((int) $crmUserId)->first();
     }
 
     /**
