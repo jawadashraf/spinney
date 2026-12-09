@@ -56,3 +56,25 @@ it('does not list liaisons from another team', function () {
         ->assertOk()
         ->assertJsonMissing(['id' => (string) $otherLiaison->id]);
 });
+
+it('lists active reception staff so their extensions can be mapped, but not deactivated staff', function () {
+    $receptionRole = Role::firstOrCreate(['name' => 'reception', 'team_id' => $this->team->id], ['guard_name' => 'web']);
+
+    $receptionist = User::factory()->create(['current_team_id' => $this->team->id]);
+    $receptionist->assignRole($receptionRole);
+
+    $formerReceptionist = User::factory()->create(['current_team_id' => $this->team->id, 'deactivated_at' => now()]);
+    $formerReceptionist->assignRole($receptionRole);
+
+    $counsellor = User::factory()->create(['current_team_id' => $this->team->id]);
+    $counsellor->assignRole(Role::firstOrCreate(['name' => 'counsellor', 'team_id' => $this->team->id], ['guard_name' => 'web']));
+
+    $listed = $this->withHeaders(yeastarHeaders($this->team->id))
+        ->getJson(route('yeastar.users.index'))
+        ->assertOk()
+        ->json('data.*.id');
+
+    expect($listed)->toContain((string) $receptionist->id)
+        ->not->toContain((string) $formerReceptionist->id)
+        ->not->toContain((string) $counsellor->id);
+});

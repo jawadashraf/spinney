@@ -6,6 +6,7 @@ use App\Filament\Pages\ApiTokens;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\LiaisonDashboard;
 use App\Filament\Pages\Reception;
+use App\Filament\Pages\ScreenPop;
 use App\Filament\Resources\ReceptionCalls\ReceptionCallResource;
 use App\Models\Role;
 use App\Models\Team;
@@ -26,7 +27,7 @@ it('creates the reception role for each team and grants only TakeCalls to it', f
     expect($role->permissions->pluck('name')->all())->toBe([ReceptionPermissions::TAKE_CALLS]);
 });
 
-it('keeps reception out of every resource and page except the Reception page and their own profile', function () {
+it('keeps reception out of every resource and page except the Reception page, the screen pop redirect and their own profile', function () {
     signInToReceptionAs($this->team, 'reception');
 
     $panel = Filament::getPanel('app');
@@ -37,7 +38,7 @@ it('keeps reception out of every resource and page except the Reception page and
         ->all();
 
     $openPages = collect($panel->getPages())
-        ->reject(fn (string $page): bool => in_array($page, [Reception::class, EditProfile::class, ApiTokens::class], true))
+        ->reject(fn (string $page): bool => in_array($page, [Reception::class, ScreenPop::class, EditProfile::class, ApiTokens::class], true))
         ->filter(fn (string $page): bool => $page::canAccess())
         ->values()
         ->all();

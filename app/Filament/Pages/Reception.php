@@ -16,6 +16,7 @@ use App\Models\People;
 use App\Models\ReceptionCall;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\PhoneContacts;
 use App\Support\PhoneNumber;
 use App\Support\ReceptionDirectory;
 use App\Support\ReceptionPermissions;
@@ -75,9 +76,17 @@ final class Reception extends Page implements HasTable
         return auth()->user()?->can(ReceptionPermissions::TAKE_CALLS) ?? false;
     }
 
+    /**
+     * The screen pop arrives with ?contact=person-12 (never a number in the URL); ?phone= still works for links
+     * typed by hand. A known contact wins over a typed number.
+     */
     public function mount(): void
     {
-        $this->resetForm((string) request()->query('phone', ''));
+        $contactKey = request()->query('contact');
+        $contact = is_string($contactKey) ? PhoneContacts::find($this->team(), $contactKey) : null;
+        $phone = $contact !== null ? ($contact->phone ?? $contact->phone_normalized) : request()->query('phone');
+
+        $this->resetForm(is_string($phone) ? $phone : '');
     }
 
     public function form(Schema $schema): Schema

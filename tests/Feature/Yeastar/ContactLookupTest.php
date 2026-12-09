@@ -11,6 +11,14 @@ beforeEach(function () {
     $this->team = Team::query()->where('name', 'Spinney Hill')->firstOrFail();
 });
 
+/**
+ * The screen pop URL the PBX stores for a contact: the same for whoever answers.
+ */
+function screenPopUrlFor(Team $team, string $contactKey): string
+{
+    return route('filament.app.pages.screen-pop', ['tenant' => $team->slug, 'contact' => $contactKey]);
+}
+
 it('matches a caller to a service user whose number is stored in national format', function () {
     $serviceUser = People::factory()->serviceUser()->create([
         'team_id' => $this->team->id,
@@ -27,7 +35,7 @@ it('matches a caller to a service user whose number is stored in national format
             'first_name' => 'Jawad',
             'last_name' => 'Ashraf',
             'phone' => '+447438356414',
-            'url' => route('filament.app.resources.service-users.view', ['tenant' => $this->team->slug, 'record' => $serviceUser->id]),
+            'url' => screenPopUrlFor($this->team, 'person-'.$serviceUser->id),
         ]]]);
 });
 
@@ -49,7 +57,12 @@ it('pops the call that is due today when the service user has one', function () 
     $this->withHeaders(yeastarHeaders($this->team->id))
         ->getJson(route('yeastar.contacts.lookup', ['phone' => '+447438356414']))
         ->assertOk()
-        ->assertJsonPath('data.0.url', route('filament.app.resources.calls.view', ['tenant' => $this->team->slug, 'record' => $dueCall->id]));
+        ->assertJsonPath('data.0.url', screenPopUrlFor($this->team, 'person-'.$serviceUser->id));
+
+    signInToDirectoryAs($this->team, 'liaison');
+
+    $this->get(screenPopUrlFor($this->team, 'person-'.$serviceUser->id))
+        ->assertRedirect(route('filament.app.resources.calls.view', ['tenant' => $this->team->slug, 'record' => $dueCall->id]));
 });
 
 it('pops the service user when their next call is not due until a later day', function () {
@@ -59,7 +72,12 @@ it('pops the service user when their next call is not due until a later day', fu
     $this->withHeaders(yeastarHeaders($this->team->id))
         ->getJson(route('yeastar.contacts.lookup', ['phone' => '+447438356414']))
         ->assertOk()
-        ->assertJsonPath('data.0.url', route('filament.app.resources.service-users.view', ['tenant' => $this->team->slug, 'record' => $serviceUser->id]));
+        ->assertJsonPath('data.0.url', screenPopUrlFor($this->team, 'person-'.$serviceUser->id));
+
+    signInToDirectoryAs($this->team, 'liaison');
+
+    $this->get(screenPopUrlFor($this->team, 'person-'.$serviceUser->id))
+        ->assertRedirect(route('filament.app.resources.service-users.view', ['tenant' => $this->team->slug, 'record' => $serviceUser->id]));
 });
 
 it('matches people who are not service users and pops their record', function (string $type) {
@@ -70,7 +88,12 @@ it('matches people who are not service users and pops their record', function (s
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', 'person-'.$person->id)
-        ->assertJsonPath('data.0.url', route('filament.app.resources.people.view', ['tenant' => $this->team->slug, 'record' => $person->id]));
+        ->assertJsonPath('data.0.url', screenPopUrlFor($this->team, 'person-'.$person->id));
+
+    signInToDirectoryAs($this->team, 'liaison');
+
+    $this->get(screenPopUrlFor($this->team, 'person-'.$person->id))
+        ->assertRedirect(route('filament.app.resources.people.view', ['tenant' => $this->team->slug, 'record' => $person->id]));
 })->with([
     'relative' => 'relative',
     'professional' => 'professional',
@@ -88,8 +111,13 @@ it('matches a company by its main number and pops the company', function () {
             'first_name' => 'Spinney Hill Masjid',
             'last_name' => null,
             'phone' => '+447438356414',
-            'url' => route('filament.app.resources.companies.view', ['tenant' => $this->team->slug, 'record' => $company->id]),
+            'url' => screenPopUrlFor($this->team, 'company-'.$company->id),
         ]]]);
+
+    signInToDirectoryAs($this->team, 'liaison');
+
+    $this->get(screenPopUrlFor($this->team, 'company-'.$company->id))
+        ->assertRedirect(route('filament.app.resources.companies.view', ['tenant' => $this->team->slug, 'record' => $company->id]));
 });
 
 it('lists service users first, then other people, then companies when they share a number', function () {
