@@ -12,6 +12,7 @@ use App\Filament\Widgets\Outreach\OutreachStatsOverview;
 use App\Models\Company;
 use Filament\Pages\Dashboard;
 use Filament\Support\Icons\Heroicon;
+use Filament\Widgets\Widget;
 
 /**
  * Outreach programme engagement metrics: directory coverage, engagement over time and outreach emails.
@@ -35,14 +36,20 @@ final class OutreachDashboard extends Dashboard
         return auth()->user()?->can('viewAny', Company::class) ?? false;
     }
 
+    /**
+     * Headline figures, then the two monthly trends side by side, then who to contact next,
+     * and last the coverage breakdown by company type.
+     *
+     * @return array<class-string<Widget>>
+     */
     public function getWidgets(): array
     {
         return [
             OutreachStatsOverview::class,
             EngagementsPerMonthChart::class,
             OutreachEmailsPerMonthChart::class,
-            DirectoryCoverageWidget::class,
             CompaniesNotContactedWidget::class,
+            DirectoryCoverageWidget::class,
         ];
     }
 

@@ -9,6 +9,8 @@ use App\Models\People;
 use App\Models\ServiceUser;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\ReceptionPermissions;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\actingAs;
@@ -26,6 +28,7 @@ function createManagerUser(): array
 
     $manager = User::factory()->create(['current_team_id' => $team->id]);
     $manager->assignRole($managerRole);
+    $manager->givePermissionTo(Permission::findOrCreate(ReceptionPermissions::VIEW_RECEPTION_CALLS, 'web'));
 
     return [$manager, $team];
 }
@@ -77,15 +80,24 @@ it('renders manager stats overview widget and includes target resource urls', fu
         ->assertSuccessful();
 
     $stats = (fn () => $this->getCachedStats())->call($component->instance());
-    expect($stats)->toHaveCount(4);
-    expect($stats[0]->getUrl())->toContain('tableFilters');
+    expect($stats)->toHaveCount(5);
+    expect($stats[0]->getValue())->toBe('1');
     expect($stats[0]->getUrl())->toContain('needing_attention');
-    expect($stats[1]->getUrl())->toContain('tableFilters');
     expect($stats[1]->getUrl())->toContain('safeguarding_flags');
-    expect($stats[2]->getUrl())->toContain('tableFilters');
-    expect($stats[2]->getUrl())->toContain('overdue');
-    expect($stats[3]->getUrl())->toContain('tableFilters');
-    expect($stats[3]->getUrl())->toContain('active');
+    expect($stats[2]->getUrl())->toContain('emergency');
+    expect($stats[3]->getUrl())->toContain('activeTab=overdue');
+    expect($stats[4]->getUrl())->toContain('activeTab=call_back');
+});
+
+it('leads the manager dashboard with what needs attention, without repeating safeguarding figures', function () {
+    [$manager] = createManagerUser();
+    actingAs($manager);
+
+    $widgets = (new ManagerDashboard)->getWidgets();
+
+    expect($widgets[0])->toBe(ManagerStatsOverview::class)
+        ->and($widgets[1])->toBe(ServiceUsersNeedingSupport::class)
+        ->and($widgets)->not->toContain(SafeguardingAlertsWidget::class);
 });
 
 it('renders call stats overview widget with tab navigation urls', function () {
@@ -96,9 +108,9 @@ it('renders call stats overview widget with tab navigation urls', function () {
         ->assertSuccessful();
 
     $stats = (fn () => $this->getCachedStats())->call($component->instance());
-    expect($stats)->toHaveCount(5);
+    expect($stats)->toHaveCount(4);
     expect($stats[0]->getUrl())->toContain('activeTab=today');
-    expect($stats[1]->getUrl())->toContain('activeTab=overdue');
+    expect($stats[1]->getUrl())->toContain('activeTab=history');
     expect($stats[2]->getUrl())->toContain('activeTab=history');
 });
 

@@ -10,9 +10,9 @@ use App\Filament\Widgets\DepartmentWorkloadChart;
 use App\Filament\Widgets\ManagerStatsOverview;
 use App\Filament\Widgets\OverdueCallsByLiaisonChart;
 use App\Filament\Widgets\OverdueCallsWidget;
-use App\Filament\Widgets\SafeguardingAlertsWidget;
 use App\Filament\Widgets\ServiceUsersNeedingSupport;
 use Filament\Pages\Dashboard;
+use Filament\Widgets\Widget;
 
 final class ManagerDashboard extends Dashboard
 {
@@ -35,17 +35,27 @@ final class ManagerDashboard extends Dashboard
         return $user->is_system_admin || $user->hasAnyRole(['manager', 'admin', 'super_admin']);
     }
 
+    /**
+     * Most urgent first: risks and backlogs, the people behind them, how the call service is keeping up,
+     * where the work sits (two charts side by side), the overdue calls themselves, then counsellors.
+     *
+     * @return array<class-string<Widget>>
+     */
     public function getWidgets(): array
     {
         return [
             ManagerStatsOverview::class,
-            CallStatsOverview::class,
             ServiceUsersNeedingSupport::class,
-            SafeguardingAlertsWidget::class,
+            CallStatsOverview::class,
+            OverdueCallsByLiaisonChart::class,
             DepartmentWorkloadChart::class,
             OverdueCallsWidget::class,
-            OverdueCallsByLiaisonChart::class,
             CounsellorSessionsWidget::class,
         ];
+    }
+
+    public function getColumns(): int
+    {
+        return 2;
     }
 }

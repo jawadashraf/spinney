@@ -12,9 +12,17 @@ use Filament\Forms\Components\Textarea;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Service users flagged as needing support or urgent attention, with their latest flagged note. Uses the
+ * service user list's access rules, so volunteer liaisons see only the people assigned to them.
+ */
 final class ServiceUsersNeedingSupport extends BaseWidget
 {
+    /** @var array<int, SupportStatus> */
+    private const array FLAGGED_STATUSES = [SupportStatus::NeedsAttention, SupportStatus::UrgentAttention];
+
     protected static ?int $sort = 1;
 
     protected int|string|array $columnSpan = 'full';
@@ -24,9 +32,15 @@ final class ServiceUsersNeedingSupport extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(
-                ServiceUser::query()->whereHas('profile', fn ($q) => $q->whereIn('support_status', [SupportStatus::NeedsAttention, SupportStatus::UrgentAttention]))
-            )
+            ->query(fn (): Builder => ServiceUserResource::getEloquentQuery()
+                ->whereHas('profile', fn (Builder $query): Builder => $query->whereIn('support_status', self::FLAGGED_STATUSES))
+                ->with([
+                    'profile',
+                    'notes' => fn ($query) => $query->whereIn('notes.support_status', self::FLAGGED_STATUSES)->latest('notes.created_at'),
+                ]))
+            ->paginated([5, 10, 25])
+            ->defaultPaginationPageOption(5)
+            ->emptyStateHeading('No service users flagged for support')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Service User')
@@ -39,23 +53,9 @@ final class ServiceUsersNeedingSupport extends BaseWidget
                     ->sortable(),
                 Tables\Columns\TextColumn::make('latest_support_note')
                     ->label('Recent Flagged Note')
-                    ->state(function (ServiceUser $record) {
-                        $note = $record->notes()
-                            ->whereIn('support_status', [SupportStatus::NeedsAttention, SupportStatus::UrgentAttention])
-                            ->latest()
-                            ->first();
-
-                        return $note ? strip_tags($note->body) : '-';
-                    })
+                    ->state(fn (ServiceUser $record): string => self::latestFlaggedNote($record) ?? '-')
                     ->limit(60)
-                    ->tooltip(function (ServiceUser $record) {
-                        $note = $record->notes()
-                            ->whereIn('support_status', [SupportStatus::NeedsAttention, SupportStatus::UrgentAttention])
-                            ->latest()
-                            ->first();
-
-                        return $note ? strip_tags($note->body) : null;
-                    }),
+                    ->tooltip(fn (ServiceUser $record): ?string => self::latestFlaggedNote($record)),
                 Tables\Columns\TextColumn::make('profile.support_flagged_at')
                     ->label('Flagged At')
                     ->dateTime()
@@ -105,6 +105,13 @@ final class ServiceUsersNeedingSupport extends BaseWidget
                         }
                     }),
             ]);
+    }
+
+    private static function latestFlaggedNote(ServiceUser $record): ?string
+    {
+        $note = $record->notes->first();
+
+        return $note ? strip_tags((string) $note->body) : null;
     }
 
     public static function canView(): bool

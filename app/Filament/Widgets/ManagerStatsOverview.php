@@ -4,73 +4,89 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Enums\EnquiryCallType;
 use App\Enums\EnquiryStatus;
+use App\Enums\ReceptionCallStatus;
 use App\Enums\SupportStatus;
-use App\Enums\ThirdPartyCarePlanStatus;
+use App\Filament\Resources\Calls\CallResource;
 use App\Filament\Resources\Enquiries\EnquiryResource;
+use App\Filament\Resources\ReceptionCalls\ReceptionCallResource;
 use App\Filament\Resources\ServiceUsers\ServiceUserResource;
-use App\Filament\Resources\TaskResource;
-use App\Filament\Resources\ThirdPartyCarePlans\ThirdPartyCarePlanResource;
 use App\Models\Enquiry;
 use App\Models\ServiceUser;
-use App\Models\Task;
-use App\Models\ThirdPartyCarePlan;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
+/**
+ * The top of the Manager Dashboard: risks and backlogs that need a manager's attention now.
+ * Each figure turns red or amber when it is above zero and links to the list behind it.
+ */
 final class ManagerStatsOverview extends BaseWidget
 {
     protected static bool $isDiscovered = false;
 
     protected static ?int $sort = 1;
 
+    protected ?string $pollingInterval = '60s';
+
+    protected ?string $heading = 'Needs attention now';
+
+    /**
+     * @return array<int, Stat>
+     */
     protected function getStats(): array
     {
-        $needingAttentionCount = ServiceUser::query()
+        $needingSupport = ServiceUser::query()
             ->whereHas('profile', fn ($query) => $query->whereIn('support_status', [
                 SupportStatus::NeedsAttention,
                 SupportStatus::UrgentAttention,
             ]))
             ->count();
 
-        $safeguardingCount = Enquiry::query()
-            ->where('safeguarding_flags', true)
-            ->where('status', '!=', EnquiryStatus::CLOSED)
-            ->count();
+        $unresolvedEnquiries = fn () => Enquiry::query()->whereNotIn('status', [EnquiryStatus::CLOSED, EnquiryStatus::CONVERTED]);
 
-        $overdueTasksCount = Task::query()
-            ->whereNotNull('due_date')
-            ->where('due_date', '<', now())
-            ->count();
+        $safeguarding = $unresolvedEnquiries()->where('safeguarding_flags', true)->count();
+        $emergencies = $unresolvedEnquiries()->where('call_type', EnquiryCallType::EMERGENCY)->count();
+        $overdueCalls = CallResource::getEloquentQuery()->overdue()->count();
 
-        $activeCarePlansCount = ThirdPartyCarePlan::query()
-            ->whereIn('status', [ThirdPartyCarePlanStatus::PENDING, ThirdPartyCarePlanStatus::IN_PROGRESS])
-            ->count();
-
-        return [
-            Stat::make('Users Needing Support', (string) $needingAttentionCount)
-                ->description('Service users flagged with support status')
+        $stats = [
+            Stat::make('Service users needing support', (string) $needingSupport)
+                ->description('Flagged as needing or urgent attention')
                 ->descriptionIcon('heroicon-o-exclamation-triangle')
-                ->color($needingAttentionCount > 0 ? 'danger' : 'success')
+                ->color($needingSupport > 0 ? 'danger' : 'success')
                 ->url(fn (): string => ServiceUserResource::getUrl('index', ['tableFilters' => ['needing_attention' => ['isActive' => true]]])),
 
-            Stat::make('Safeguarding Concerns', (string) $safeguardingCount)
-                ->description('Unresolved enquiry safeguarding flags')
+            Stat::make('Safeguarding concerns', (string) $safeguarding)
+                ->description('Open enquiries flagged for safeguarding')
                 ->descriptionIcon('heroicon-o-shield-exclamation')
-                ->color($safeguardingCount > 0 ? 'danger' : 'success')
+                ->color($safeguarding > 0 ? 'danger' : 'success')
                 ->url(fn (): string => EnquiryResource::getUrl('index', ['tableFilters' => ['safeguarding_flags' => ['value' => true]]])),
 
-            Stat::make('Overdue Tasks', (string) $overdueTasksCount)
-                ->description('Tasks past due date requiring attention')
-                ->descriptionIcon('heroicon-o-clock')
-                ->color($overdueTasksCount > 0 ? 'warning' : 'gray')
-                ->url(fn (): string => TaskResource::getUrl('index', ['tableFilters' => ['overdue' => ['isActive' => true], 'due_this_week' => ['isActive' => false]]])),
+            Stat::make('Emergency enquiries', (string) $emergencies)
+                ->description('Emergency responses not yet closed')
+                ->descriptionIcon('heroicon-o-bell-alert')
+                ->color($emergencies > 0 ? 'danger' : 'success')
+                ->url(fn (): string => EnquiryResource::getUrl('index', ['tableFilters' => ['call_type' => ['value' => EnquiryCallType::EMERGENCY->value]]])),
 
-            Stat::make('Active Care Plans', (string) $activeCarePlansCount)
-                ->description('Pending & in-progress care plans')
-                ->descriptionIcon('heroicon-o-document-text')
-                ->color('info')
-                ->url(fn (): string => ThirdPartyCarePlanResource::getUrl('index', ['tableFilters' => ['active' => ['isActive' => true]]])),
+            Stat::make('Overdue calls', (string) $overdueCalls)
+                ->description('Check-in calls past their due time, all liaisons')
+                ->descriptionIcon('heroicon-o-clock')
+                ->color($overdueCalls > 0 ? 'warning' : 'success')
+                ->url(fn (): string => CallResource::getUrl('index', ['activeTab' => 'overdue'])),
         ];
+
+        if (ReceptionCallResource::canViewAny()) {
+            $callBacks = ReceptionCallResource::getEloquentQuery()
+                ->where('status', ReceptionCallStatus::CallBack)
+                ->count();
+
+            $stats[] = Stat::make('Callers waiting for a call back', (string) $callBacks)
+                ->description('Passed on by reception, not yet rung back')
+                ->descriptionIcon('heroicon-o-phone-arrow-up-right')
+                ->color($callBacks > 0 ? 'warning' : 'success')
+                ->url(fn (): string => ReceptionCallResource::getUrl('index', ['activeTab' => 'call_back']));
+        }
+
+        return $stats;
     }
 }

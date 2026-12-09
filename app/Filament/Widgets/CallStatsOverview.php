@@ -18,10 +18,16 @@ final class CallStatsOverview extends StatsOverviewWidget
 
     protected ?string $pollingInterval = null;
 
+    protected ?string $heading = 'Check-in calls';
+
+    protected ?string $description = 'How the team is keeping up with service user calls. Overdue calls are under Needs attention now.';
+
+    /**
+     * @return array<int, Stat>
+     */
     protected function getStats(): array
     {
         $dueToday = CallResource::getEloquentQuery()->dueToday()->count();
-        $overdue = CallResource::getEloquentQuery()->overdue()->count();
 
         $completedThisWeek = CallResource::getEloquentQuery()
             ->where('calls.status', CallStatus::Completed)
@@ -47,11 +53,6 @@ final class CallStatsOverview extends StatsOverviewWidget
                 ->description('Still to be made today')
                 ->color('info')
                 ->url(fn (): string => CallResource::getUrl('index', ['activeTab' => 'today'])),
-            Stat::make('Overdue calls', (string) $overdue)
-                ->descriptionIcon('heroicon-o-exclamation-triangle')
-                ->description('Past their due time')
-                ->color($overdue > 0 ? 'danger' : 'success')
-                ->url(fn (): string => CallResource::getUrl('index', ['activeTab' => 'overdue'])),
             Stat::make('Completed this week', (string) $completedThisWeek)
                 ->descriptionIcon('heroicon-o-check-circle')
                 ->color('success')
