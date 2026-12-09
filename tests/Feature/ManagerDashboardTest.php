@@ -56,7 +56,6 @@ it('denies access to staff without manager role', function () {
 use App\Filament\Widgets\CallStatsOverview;
 use App\Filament\Widgets\CounsellorSessionsWidget;
 use App\Filament\Widgets\OverdueCallsWidget;
-use App\Filament\Widgets\SafeguardingAlertsWidget;
 use App\Filament\Widgets\ServiceUsersNeedingSupport;
 
 it('renders manager stats overview widget and includes target resource urls', function () {
@@ -89,15 +88,14 @@ it('renders manager stats overview widget and includes target resource urls', fu
     expect($stats[4]->getUrl())->toContain('activeTab=call_back');
 });
 
-it('leads the manager dashboard with what needs attention, without repeating safeguarding figures', function () {
+it('leads the manager dashboard with what needs attention', function () {
     [$manager] = createManagerUser();
     actingAs($manager);
 
     $widgets = (new ManagerDashboard)->getWidgets();
 
     expect($widgets[0])->toBe(ManagerStatsOverview::class)
-        ->and($widgets[1])->toBe(ServiceUsersNeedingSupport::class)
-        ->and($widgets)->not->toContain(SafeguardingAlertsWidget::class);
+        ->and($widgets[1])->toBe(ServiceUsersNeedingSupport::class);
 });
 
 it('renders call stats overview widget with tab navigation urls', function () {
@@ -112,21 +110,6 @@ it('renders call stats overview widget with tab navigation urls', function () {
     expect($stats[0]->getUrl())->toContain('activeTab=today');
     expect($stats[1]->getUrl())->toContain('activeTab=history');
     expect($stats[2]->getUrl())->toContain('activeTab=history');
-});
-
-it('renders safeguarding alerts widget with filtered urls', function () {
-    [$manager] = createManagerUser();
-    actingAs($manager);
-
-    $component = livewire(SafeguardingAlertsWidget::class)
-        ->assertSuccessful();
-
-    $stats = (fn () => $this->getCachedStats())->call($component->instance());
-    expect($stats)->toHaveCount(2);
-    expect($stats[0]->getUrl())->toContain('tableFilters');
-    expect($stats[0]->getUrl())->toContain('safeguarding_flags');
-    expect($stats[1]->getUrl())->toContain('tableFilters');
-    expect($stats[1]->getUrl())->toContain('emergency');
 });
 
 it('renders manager dashboard table widgets successfully', function () {
