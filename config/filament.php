@@ -14,11 +14,15 @@ return [
     |
     | This will allow your users to receive real-time notifications.
     |
+    | Echo is only switched on when a Pusher key is set: Spinney's hosting has no
+    | websockets, so notifications and pop-ups poll instead. Without a key,
+    | Echo would fail on every page ("You must pass your app key").
+    |
     */
 
     'broadcasting' => [
 
-        'echo' => [
+        'echo' => blank(env('VITE_PUSHER_APP_KEY')) ? [] : [
             'broadcaster' => 'pusher',
             'key' => env('VITE_PUSHER_APP_KEY'),
             'cluster' => env('VITE_PUSHER_APP_CLUSTER'),
