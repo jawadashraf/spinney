@@ -20,6 +20,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Support\CompanyPermissions;
 use App\Support\DonationPermissions;
+use App\Support\ReceptionPermissions;
 use App\Support\ReferralOrganisationPermissions;
 use App\Support\ReportPermissions;
 use Database\Seeders\ShieldSeeder;
@@ -169,6 +170,17 @@ function signInToReportsAs(Team $team, string $role): User
         $r->syncPermissions(Permission::all());
     }
     ReportPermissions::ensure($team->id);
+
+    return signInToDirectoryAs($team, $role);
+}
+
+/**
+ * Sign in as a new member of the team with the given role, with reception permissions granted as they are live.
+ */
+function signInToReceptionAs(Team $team, string $role): User
+{
+    Role::firstOrCreate(['name' => $role, 'team_id' => $team->id], ['guard_name' => 'web']);
+    ReceptionPermissions::ensure($team->id);
 
     return signInToDirectoryAs($team, $role);
 }

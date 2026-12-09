@@ -8,6 +8,7 @@ use App\Enums\CounselorType;
 use App\Models\Concerns\HasProfilePhoto;
 use App\Models\Pivots\DepartmentUser;
 use App\Models\Pivots\TaskUser;
+use App\Support\ReceptionPermissions;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Exception;
@@ -42,6 +43,7 @@ use Illuminate\Support\Collection;
  * @property string|null $remember_token
  * @property string|null $two_factor_secret
  * @property array<int, string> $counselor_types
+ * @property string|null $phone_extension
  *
  * @method array getBookableSlots(string $date, int $duration)
  */
@@ -67,6 +69,7 @@ use Zap\Models\Concerns\HasSchedules;
     'password',
     'is_system_admin',
     'counselor_types',
+    'phone_extension',
 ])]
 #[Hidden([
     'password',
@@ -161,6 +164,15 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     {
         return $this->isVolunteerLiaison()
             && $this->roles->where('name', '!=', 'volunteer_liaison')->isEmpty();
+    }
+
+    /**
+     * Receptionists with no other role: they only take calls and pass them to a liaison.
+     */
+    public function isReceptionOnly(): bool
+    {
+        return $this->hasRole(ReceptionPermissions::ROLE)
+            && $this->roles->where('name', '!=', ReceptionPermissions::ROLE)->isEmpty();
     }
 
     public function isWithinWorkHours(?CarbonInterface $at = null): bool

@@ -84,6 +84,10 @@ final class UserResource extends Resource
                 ->required(fn (string $operation): bool => $operation === 'create')
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->maxLength(255),
+            TextInput::make('phone_extension')
+                ->label('Phone extension')
+                ->helperText('Their Yeastar extension. Reception sees it when transferring a call to them.')
+                ->maxLength(20),
             DateTimePicker::make('email_verified_at')
                 ->label('Email Verified At')
                 ->default(now()),

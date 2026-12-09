@@ -10,15 +10,18 @@ use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\LiaisonDashboard;
 use App\Filament\Pages\ManagerDashboard;
+use App\Filament\Pages\Reception;
 use App\Filament\Pages\Tenancy\EditOrganization;
 use App\Filament\Pages\Tenancy\RegisterOrganization;
 use App\Filament\Resources\PeopleResource;
 use App\Http\Middleware\EnsureVolunteerWorkHours;
 use App\Http\Middleware\SyncSpatiePermissionsTeamId;
 use App\Livewire\App\PhoneCalls\CallEndedNotesPrompt;
+use App\Livewire\App\Reception\IncomingReceptionCallPrompt;
 use App\Models\Donation;
 use App\Models\People;
 use App\Models\Team;
+use App\Models\User;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use DiogoGPinto\AuthUIEnhancer\AuthUIEnhancerPlugin;
 use Exception;
@@ -211,6 +214,10 @@ final class AppPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => CallEndedNotesPrompt::shouldRender() ? Blade::render('<livewire:app.phone-calls.call-ended-notes-prompt />') : '',
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => IncomingReceptionCallPrompt::shouldRender() ? Blade::render('<livewire:app.reception.incoming-reception-call-prompt />') : '',
             );
 
         if (Features::hasApiFeatures()) {
@@ -242,7 +249,10 @@ final class AppPanelProvider extends PanelProvider
             return url('/');
         }
 
+        $user = Auth::user();
+
         return match (true) {
+            $user instanceof User && $user->isReceptionOnly() => Reception::getUrl(),
             ManagerDashboard::canAccess() => ManagerDashboard::getUrl(),
             LiaisonDashboard::canAccess() => LiaisonDashboard::getUrl(),
             default => null,
