@@ -78,7 +78,7 @@ After any change, run `php artisan optimize:clear` on the server.
 
 1. Go to **Integrations → CRM** and upload the template `Spinney.xml` (version 1.2.0, in `docs/yeaster call setup/`).
 2. Enter the connection details:
-   - **Spinney URL:** the address Spinney runs on. Currently the staging site, `https://spinney.j-commerce.co.uk`; change it to the **recoverynetwork.org.uk** address at go-live.
+   - **Spinney URL:** the address Spinney runs on: `https://recoverynetwork.org.uk` (live since 9 December 2026; it was the staging site, `https://spinney.j-commerce.co.uk`, before that).
    - **API Key:** the same key as `YEASTAR_API_KEY`
 3. Save. The integration should show as connected.
 4. In the integration settings, make sure these are switched on:
@@ -100,6 +100,7 @@ Only Spinney users with one of these roles appear in the phone system's user lis
 - Volunteer liaison
 - Manager
 - Admin
+- Reception (their calls are logged, but never count as liaison call attempts)
 
 To check or change a role, go to **Workspace → Users**, open the person, and set **Roles**.
 
@@ -286,7 +287,7 @@ Past calls are **never** used to complete a liaison call. Linking only adds them
 | A call doesn't appear anywhere in Spinney | The extension isn't mapped to a Spinney user | Map it under **User Association** ([section 4.2](#42-in-yeastar-map-the-extension)) |
 | | Call journal is switched off | Switch it on in the Spinney integration on Yeastar |
 | | It's only been a few seconds | Yeastar sends the call after it ends; wait a minute and refresh |
-| A member of staff isn't in the User Association list | They don't have a call role in Spinney | Give them Liaison, Volunteer liaison, Manager or Admin ([section 4.1](#41-in-spinney-give-them-a-call-role)), then sync users on Yeastar |
+| A member of staff isn't in the User Association list | They don't have a call role in Spinney | Give them Liaison, Volunteer liaison, Manager, Admin or Reception ([section 4.1](#41-in-spinney-give-them-a-call-role)), then sync users on Yeastar |
 | A known person's call went to Unmatched calls | Their number is missing or different on their record | Use **Link to contact** with "Save this number" on, or correct the number on their record |
 | No call icon next to a number | The number is in a form field | Use the "Phone: …" line at the top of the page |
 | | Spinney loaded the page without a full refresh | Reload the page (**F5** or **Cmd+R**) |
@@ -306,7 +307,7 @@ Past calls are **never** used to complete a liaison call. Linking only adds them
 
 ### Endpoints called by Yeastar
 
-All endpoints are under `<Spinney URL>/api/yeastar/` (currently `https://spinney.j-commerce.co.uk/api/yeastar/`, staging) and use the API key as basic authentication.
+All endpoints are under `<Spinney URL>/api/yeastar/` (currently `https://recoverynetwork.org.uk/api/yeastar/`) and use the API key as basic authentication.
 
 | Request | Purpose |
 |---|---|
