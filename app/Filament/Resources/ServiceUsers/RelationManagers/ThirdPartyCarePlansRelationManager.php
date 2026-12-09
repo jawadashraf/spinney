@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ServiceUsers\RelationManagers;
 
 use App\Enums\ThirdPartyCarePlanStatus;
 use App\Models\ServiceUser;
+use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,7 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -48,6 +50,17 @@ final class ThirdPartyCarePlansRelationManager extends RelationManager
             ->badge($ownerRecord->thirdPartyCarePlans()->count())
             ->badgeColor('info')
             ->icon('heroicon-o-building-office');
+    }
+
+    /**
+     * Also shown, read-only, to a counsellor who has appointments with this service user.
+     */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        $user = auth()->user();
+
+        return parent::canViewForRecord($ownerRecord, $pageClass)
+            || ($user instanceof User && $user->isCounsellorFor((int) $ownerRecord->getKey()));
     }
 
     public function form(Schema $schema): Schema
@@ -205,6 +218,7 @@ final class ThirdPartyCarePlansRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
                 ForceDeleteAction::make(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Schedules\Actions;
 
+use App\Actions\Appointments\RecordSessionDetails;
 use App\Actions\Appointments\UpdateAppointmentStatus;
 use App\Enums\AppointmentStatus;
 use App\Enums\AttendanceStatus;
@@ -11,11 +12,11 @@ use App\Models\Schedule;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 
 /**
- * Records how the session went: attended or no-show, a session note and the next step.
+ * Records how the session went: attended or no-show, a session note, the next step and any files from the session.
  */
 final class CompleteAppointmentAction extends Action
 {
@@ -27,6 +28,7 @@ final class CompleteAppointmentAction extends Action
             ->icon('heroicon-o-check-badge')
             ->color('success')
             ->modalHeading('Record the session')
+            ->modalWidth(Width::ThreeExtraLarge)
             ->modalSubmitActionLabel('Complete appointment')
             ->schema([
                 Radio::make('attendance')
@@ -38,19 +40,14 @@ final class CompleteAppointmentAction extends Action
                     ->default(AttendanceStatus::ATTENDED->value)
                     ->required()
                     ->live(),
-                Textarea::make('session_note')
-                    ->label('Session note')
-                    ->rows(5)
-                    ->required(fn (Get $get): bool => $get('attendance') === AttendanceStatus::ATTENDED->value)
-                    ->helperText('Only you, managers and admins can read this note.'),
-                Textarea::make('next_step')
-                    ->label('Next step')
-                    ->rows(2)
-                    ->placeholder('e.g. Book a follow-up in two weeks'),
+                SessionRecordFields::sessionNote()
+                    ->required(fn (Get $get): bool => $get('attendance') === AttendanceStatus::ATTENDED->value),
+                SessionRecordFields::nextStep(),
+                SessionRecordFields::attachments(),
             ])
             ->visible(fn (Schedule $record): bool => ($record->schedule_type->value ?? '') === 'appointment'
                 && $record->getAppointmentStatus()->canTransitionTo(AppointmentStatus::COMPLETED))
-            ->action(function (Schedule $record, array $data, UpdateAppointmentStatus $update): void {
+            ->action(function (Schedule $record, array $data, UpdateAppointmentStatus $update, RecordSessionDetails $details): void {
                 /** @var User $user */
                 $user = auth()->user();
                 $update->complete(
@@ -60,6 +57,8 @@ final class CompleteAppointmentAction extends Action
                     $data['session_note'] ?? null,
                     $data['next_step'] ?? null,
                 );
+
+                $details->attachFiles($record, $user, SessionRecordFields::uploadedFiles($data));
             })
             ->successNotificationTitle('Session recorded');
     }

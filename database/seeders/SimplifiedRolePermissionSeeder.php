@@ -103,9 +103,10 @@ final class SimplifiedRolePermissionSeeder extends Seeder
 
         CallPermissions::ensure($teamId);
         CompanyPermissions::ensure($teamId);
-        AppointmentPermissions::ensure($teamId);
         DonationPermissions::ensure($teamId);
         ReportPermissions::ensure($teamId);
+        // After reports: ReportPermissions revokes client-record access that counsellors need.
+        AppointmentPermissions::ensure($teamId);
         ReceptionPermissions::ensure($teamId);
 
         $this->command?->info('All roles and permissions have been seeded successfully.');

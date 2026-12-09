@@ -385,6 +385,17 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     }
 
     /**
+     * Whether this is a counsellor (not a manager) who has appointments with the given person. Such a counsellor
+     * may read that client's standard notes and care plans, never anyone else's.
+     */
+    public function isCounsellorFor(int $personId): bool
+    {
+        return $this->isLimitedToOwnClients()
+            && $this->hasRole('counselor')
+            && in_array($personId, $this->appointmentClientIds(), true);
+    }
+
+    /**
      * Managers and admins oversee all of a service user's activity, so they read restricted (e.g. safeguarding) notes.
      */
     public function canSeeRestrictedNotes(): bool

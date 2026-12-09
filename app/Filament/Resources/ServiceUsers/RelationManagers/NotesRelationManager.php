@@ -8,6 +8,7 @@ use App\Filament\Actions\ViewNoteAction;
 use App\Filament\Resources\NoteResource\Forms\NoteForm;
 use App\Models\Note;
 use App\Models\ServiceUser;
+use App\Models\User;
 use App\Support\ServiceUserSupportStatus;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -17,12 +18,24 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Layout\View;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 final class NotesRelationManager extends RelationManager
 {
     protected static string $relationship = 'notes';
 
     protected static string|\BackedEnum|null $icon = 'heroicon-o-document-text';
+
+    /**
+     * Also shown, read-only, to a counsellor who has appointments with this service user.
+     */
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        $user = auth()->user();
+
+        return parent::canViewForRecord($ownerRecord, $pageClass)
+            || ($user instanceof User && $user->isCounsellorFor((int) $ownerRecord->getKey()));
+    }
 
     public function form(Schema $schema): Schema
     {

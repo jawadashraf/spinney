@@ -1,6 +1,6 @@
 {
   "app-modules/Documentation/resources/css/documentation.css": {
-    "file": "assets/documentation-BJiBKVL3.css",
+    "file": "assets/documentation-B6Mdckw3.css",
     "src": "app-modules/Documentation/resources/css/documentation.css",
     "isEntry": true,
     "name": "documentation",
@@ -15,7 +15,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DMV28IVP.css",
+    "file": "assets/app-DccCsVm0.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -24,11 +24,11 @@
     ]
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-wPaqmDCC.css",
+    "file": "assets/theme-DpbbNSQN.css",
     "src": "resources/css/filament/admin/theme.css"
   },
   "resources/css/filament/app/theme.css": {
-    "file": "assets/theme-CVmWZQFd.css",
+    "file": "assets/theme-CeBQE5UF.css",
     "src": "resources/css/filament/app/theme.css"
   },
   "resources/css/filament/knowledge-base/theme.css": {

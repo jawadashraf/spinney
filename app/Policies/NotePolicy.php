@@ -20,7 +20,8 @@ final class NotePolicy
 
     public function view(AuthUser $authUser, Note $note): bool
     {
-        return $this->canReach($authUser, $note) && $authUser->can('View:Note');
+        return $this->canReach($authUser, $note)
+            && ($authUser->can('View:Note') || $this->isAboutCounsellorsClient($authUser, $note));
     }
 
     public function create(AuthUser $authUser): bool
@@ -66,6 +67,19 @@ final class NotePolicy
     public function reorder(AuthUser $authUser): bool
     {
         return $authUser->can('Reorder:Note');
+    }
+
+    /**
+     * Counsellors may read the standard notes on the clients they have appointments with, and nothing more.
+     */
+    private function isAboutCounsellorsClient(AuthUser $authUser, Note $note): bool
+    {
+        if (! $authUser instanceof User) {
+            return false;
+        }
+
+        return $note->people()->pluck('people.id')
+            ->contains(fn (mixed $personId): bool => $authUser->isCounsellorFor((int) $personId));
     }
 
     /**

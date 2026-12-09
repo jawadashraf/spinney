@@ -123,9 +123,10 @@ final class ShieldSeeder extends Seeder
 
             CallPermissions::ensure($team->id);
             CompanyPermissions::ensure($team->id);
-            AppointmentPermissions::ensure($team->id);
             DonationPermissions::ensure($team->id);
             ReportPermissions::ensure($team->id);
+            // After reports: ReportPermissions revokes client-record access that counsellors need.
+            AppointmentPermissions::ensure($team->id);
 
             User::query()
                 ->where('is_system_admin', true)

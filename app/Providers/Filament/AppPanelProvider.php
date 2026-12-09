@@ -7,6 +7,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\ApiTokens;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\CounsellorDashboard;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\LiaisonDashboard;
 use App\Filament\Pages\ManagerDashboard;
@@ -254,6 +255,7 @@ final class AppPanelProvider extends PanelProvider
         return match (true) {
             $user instanceof User && $user->isReceptionOnly() => Reception::getUrl(),
             ManagerDashboard::canAccess() => ManagerDashboard::getUrl(),
+            $user instanceof User && $user->isLimitedToOwnClients() => CounsellorDashboard::getUrl(),
             LiaisonDashboard::canAccess() => LiaisonDashboard::getUrl(),
             default => null,
         };

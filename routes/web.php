@@ -8,6 +8,7 @@ use App\Http\Controllers\DonationThankYouController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OutreachUnsubscribeController;
 use App\Http\Controllers\PrivacyPolicyController;
+use App\Http\Controllers\SessionAttachmentController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TermsOfServiceController;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
@@ -58,6 +59,10 @@ Route::post('/stripe/webhook', StripeWebhookController::class)
     ->name('stripe.webhook');
 
 // Signed links in outreach emails. The POST has no CSRF token because mail clients send it for one-click unsubscribe.
+Route::get('/session-attachments/{media}', SessionAttachmentController::class)
+    ->middleware('auth')
+    ->name('session-attachments.download');
+
 Route::get('/outreach/unsubscribe/{recipient}', [OutreachUnsubscribeController::class, 'show'])
     ->middleware('signed')
     ->name('outreach.unsubscribe');

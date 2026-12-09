@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\ThirdPartyCarePlan;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
@@ -19,7 +20,8 @@ final class ThirdPartyCarePlanPolicy
 
     public function view(AuthUser $authUser, ThirdPartyCarePlan $thirdPartyCarePlan): bool
     {
-        return $authUser->can('View:ThirdPartyCarePlan');
+        return $authUser->can('View:ThirdPartyCarePlan')
+            || ($authUser instanceof User && $authUser->isCounsellorFor((int) $thirdPartyCarePlan->people_id));
     }
 
     public function create(AuthUser $authUser): bool

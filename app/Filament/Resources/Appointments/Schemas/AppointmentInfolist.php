@@ -10,8 +10,10 @@ use App\Enums\PaymentType;
 use App\Enums\SessionType;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Support\AppointmentClientSummary;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -67,21 +69,43 @@ final class AppointmentInfolist
                     ])
                     ->columns(3),
 
+                Section::make('About the client')
+                    ->description('Health and assessment, care plans, your earlier sessions and the latest case notes.')
+                    ->icon('heroicon-o-user')
+                    ->collapsible()
+                    ->schema([
+                        ViewEntry::make('client_summary')
+                            ->hiddenLabel()
+                            ->view('filament.appointments.client-summary')
+                            ->state(fn (Schedule $record): ?array => AppointmentClientSummary::for($record)),
+                    ])
+                    ->visible(fn (Schedule $record): bool => $record->isServiceUserAppointment()
+                        && filled($record->metadata['service_user_id'] ?? null)
+                        && $record->sessionNotesVisibleTo(self::currentUser())),
+
                 Section::make('Session record')
                     ->description('Visible to the counsellor, managers and admins only.')
                     ->icon('heroicon-o-lock-closed')
                     ->schema([
                         TextEntry::make('metadata.session_note')
                             ->label('Session note')
+                            ->formatStateUsing(fn (?string $state): string => self::sessionNoteHtml($state))
+                            ->html()
+                            ->prose()
                             ->placeholder('—')
                             ->columnSpanFull(),
                         TextEntry::make('metadata.next_step')
                             ->label('Next step')
                             ->placeholder('—')
                             ->columnSpanFull(),
+                        ViewEntry::make('session_attachments')
+                            ->label('Files')
+                            ->view('filament.appointments.session-attachments')
+                            ->state(fn (Schedule $record) => $record->getMedia(Schedule::SESSION_ATTACHMENTS))
+                            ->columnSpanFull(),
                     ])
                     ->visible(fn (Schedule $record): bool => $record->getAttendance() !== null
-                        && $record->sessionNotesVisibleTo(auth()->user() instanceof User ? auth()->user() : null)),
+                        && $record->sessionNotesVisibleTo(self::currentUser())),
 
                 Section::make('Attendee & Billing Info')
                     ->schema([
@@ -130,5 +154,22 @@ final class AppointmentInfolist
                     ->collapsible()
                     ->collapsed(),
             ]);
+    }
+
+    /**
+     * Session notes were plain text before the rich editor; keep their line breaks when showing them.
+     */
+    private static function sessionNoteHtml(?string $note): string
+    {
+        $note = (string) $note;
+
+        return $note === strip_tags($note) ? nl2br(e($note)) : $note;
+    }
+
+    private static function currentUser(): ?User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : null;
     }
 }

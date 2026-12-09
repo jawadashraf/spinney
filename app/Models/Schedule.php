@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Zap\Models\Schedule as ZapSchedule;
 
 #[Fillable([
@@ -34,9 +36,13 @@ use Zap\Models\Schedule as ZapSchedule;
     'metadata',
     'is_active',
 ])]
-final class Schedule extends ZapSchedule
+final class Schedule extends ZapSchedule implements HasMedia
 {
     use HasTeam;
+    use InteractsWithMedia;
+
+    /** Files a counsellor attaches to a session record. Kept on the private disk: never served publicly. */
+    public const string SESSION_ATTACHMENTS = 'session_attachments';
 
     //    protected static function booted(): void
     //    {
@@ -60,6 +66,11 @@ final class Schedule extends ZapSchedule
     /**
      * @return MorphTo<Model, $this>
      */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::SESSION_ATTACHMENTS)->useDisk('local');
+    }
+
     public function schedulable(): MorphTo
     {
         return $this->morphTo();
